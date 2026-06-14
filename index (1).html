@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameLog — Game Session Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+  <style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f0f13;
+  --bg2: #1a1a24;
+  --bg3: #22222f;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f5;
+  --text2: #9999b3;
+  --text3: #5a5a7a;
+  --accent: #7c5cfc;
+  --accent2: #9b7fff;
+  --win: #22c55e;
+  --loss: #ef4444;
+  --draw: #f59e0b;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f8;
+  --bg2: #ffffff;
+  --bg3: #ebebf2;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #111118;
+  --text2: #555570;
+  --text3: #aaaacc;
+  --accent: #6a47ef;
+  --accent2: #8060ff;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background 0.2s, color 0.2s;
+}
+
+.container { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem; }
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.site-header .container { display: flex; align-items: center; justify-content: space-between; }
+
+.logo { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; letter-spacing: -0.02em; }
+.logo span { color: var(--accent2); }
+
+.icon-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: var(--border2); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 1.5rem 0;
+}
+
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.stat-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.stat-value { font-size: 1.75rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+
+.layout { display: grid; grid-template-columns: 360px 1fr; gap: 1.5rem; align-items: start; padding-bottom: 3rem; }
+@media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+
+.form-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; position: sticky; top: 72px; }
+.form-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1.25rem; color: var(--text); }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select option { background: var(--bg2); }
+textarea { resize: none; }
+input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+
+.vibe-track { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+#add-btn {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 1rem;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  margin-top: 0.5rem;
+}
+#add-btn:hover { opacity: 0.9; }
+#add-btn:active { transform: scale(0.98); }
+
+.sessions-panel h2 { font-size: 1rem; font-weight: 600; color: var(--text); }
+.sessions-header { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 10px; }
+.filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-row select { flex: 1; min-width: 100px; font-size: 13px; padding: 0.4rem 0.65rem; }
+
+.session-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: border-color 0.15s;
+}
+.session-item:hover { border-color: var(--border2); }
+.session-emoji { font-size: 1.75rem; flex-shrink: 0; width: 44px; text-align: center; }
+.session-info { flex: 1; min-width: 0; }
+.session-game { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-meta { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.session-notes { font-size: 12px; color: var(--text3); margin-top: 4px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-right { text-align: right; flex-shrink: 0; }
+
+.result-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.04em; }
+.result-badge.win { background: rgba(34,197,94,0.15); color: var(--win); }
+.result-badge.loss { background: rgba(239,68,68,0.15); color: var(--loss); }
+.result-badge.draw { background: rgba(245,158,11,0.15); color: var(--draw); }
+.result-badge.none { background: var(--bg3); color: var(--text3); }
+
+.session-vibe { font-size: 1.1rem; margin-top: 4px; }
+.del-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 1rem; padding: 6px; border-radius: 6px; transition: color 0.15s, background 0.15s; flex-shrink: 0; }
+.del-btn:hover { color: var(--loss); background: rgba(239,68,68,0.1); }
+
+.empty-state { text-align: center; padding: 3rem 1rem; color: var(--text3); }
+.empty-state .big { font-size: 3rem; margin-bottom: 0.75rem; }
+.empty-state p { font-size: 14px; }
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--accent);
+  color: #fff;
+  padding: 0.6rem 1.25rem;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="logo">🎮 <span>GameLog</span></div>
+      <button id="theme-toggle" class="icon-btn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Sessions</div><div class="stat-value" id="stat-sessions">0</div></div>
+      <div class="stat-card"><div class="stat-label">Hours Played</div><div class="stat-value" id="stat-hours">0</div></div>
+      <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" id="stat-winrate">—</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Vibe</div><div class="stat-value" id="stat-vibe">—</div></div>
+      <div class="stat-card"><div class="stat-label">Games Played</div><div class="stat-value" id="stat-games">0</div></div>
+      <div class="stat-card"><div class="stat-label">Best Game</div><div class="stat-value" id="stat-best">—</div></div>
+    </section>
+
+    <div class="layout">
+      <section class="form-card">
+        <h2>Log a Session</h2>
+        <div class="form-group">
+          <label for="inp-game">Game</label>
+          <input type="text" id="inp-game" placeholder="e.g. Valorant" autocomplete="off" list="game-suggestions" />
+          <datalist id="game-suggestions">
+            <option value="Valorant"></option><option value="Minecraft"></option>
+            <option value="Fortnite"></option><option value="Apex Legends"></option>
+            <option value="Call of Duty"></option><option value="FIFA"></option>
+            <option value="GTA V"></option><option value="Roblox"></option>
+            <option value="League of Legends"></option><option value="CS2"></option>
+            <option value="Warzone"></option><option value="Rocket League"></option>
+          </datalist>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inp-duration">Duration (mins)</label>
+            <input type="number" id="inp-duration" placeholder="60" min="1" max="999" />
+          </div>
+          <div class="form-group">
+            <label for="inp-result">Result</label>
+            <select id="inp-result">
+              <option value="win">🏆 Win</option>
+              <option value="loss">💀 Loss</option>
+              <option value="draw">🤝 Draw</option>
+              <option value="none">— No result</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="inp-date">Date</label>
+          <input type="date" id="inp-date" />
+        </div>
+        <div class="form-group">
+          <label>Vibe Rating — <span id="vibe-label">😌 Okay</span></label>
+          <input type="range" id="inp-vibe" min="1" max="5" value="3" step="1" />
+          <div class="vibe-track">
+            <span>😤 Tilted</span><span>😐 Meh</span><span>😌 Okay</span><span>😄 Fun</span><span>🔥 Fire</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="inp-notes">Notes (optional)</label>
+          <textarea id="inp-notes" placeholder="clutched the 1v5, ngl..." rows="2"></textarea>
+        </div>
+        <button id="add-btn" onclick="addSession()">+ Log Session</button>
+      </section>
+
+      <section class="sessions-panel">
+        <div class="sessions-header">
+          <h2>Sessions</h2>
+          <div class="filter-row">
+            <select id="filter-game" onchange="renderSessions()"><option value="all">All Games</option></select>
+            <select id="filter-result" onchange="renderSessions()">
+              <option value="all">All Results</option>
+              <option value="win">Wins</option>
+              <option value="loss">Losses</option>
+              <option value="draw">Draws</option>
+            </select>
+            <select id="sort-by" onchange="renderSessions()">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="longest">Longest</option>
+              <option value="vibe">Best Vibe</option>
+            </select>
+          </div>
+        </div>
+        <div id="sessions-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+const STORAGE_KEY = 'gamelog_sessions';
+const vibeMap = { 1:{emoji:'😤',label:'Tilted'}, 2:{emoji:'😐',label:'Meh'}, 3:{emoji:'😌',label:'Okay'}, 4:{emoji:'😄',label:'Fun'}, 5:{emoji:'🔥',label:'Fire'} };
+const gameEmojis = { valorant:'🎯', minecraft:'⛏️', fortnite:'🏗️', apex:'🔫', cod:'💀', warzone:'💣', gta:'🚗', roblox:'🟥', league:'🧙', lol:'🧙', csgo:'💣', cs2:'💣', fifa:'⚽', rocket:'🚀', overwatch:'🦸', pubg:'🪖', dota:'🗡️', elden:'⚔️' };
+
+function getGameEmoji(name) {
+  const key = name.toLowerCase();
+  for (const [k, v] of Object.entries(gameEmojis)) { if (key.includes(k)) return v; }
+  return '🎮';
+}
+
+function loadSessions() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } }
+function saveSessions(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+let sessions = loadSessions();
+
+const themeToggle = document.getElementById('theme-toggle');
+let isDark = localStorage.getItem('gamelog_theme') !== 'light';
+function applyTheme() { document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light'); themeToggle.textContent = isDark ? '🌙' : '☀️'; }
+themeToggle.addEventListener('click', () => { isDark = !isDark; localStorage.setItem('gamelog_theme', isDark ? 'dark' : 'light'); applyTheme(); });
+applyTheme();
+
+const vibeSlider = document.getElementById('inp-vibe');
+const vibeLabel = document.getElementById('vibe-label');
+vibeSlider.addEventListener('input', () => { const v = vibeMap[vibeSlider.value]; vibeLabel.textContent = `${v.emoji} ${v.label}`; });
+
+document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+
+function addSession() {
+  const game = document.getElementById('inp-game').value.trim();
+  const dur = parseInt(document.getElementById('inp-duration').value);
+  const result = document.getElementById('inp-result').value;
+  const date = document.getElementById('inp-date').value;
+  const vibe = parseInt(document.getElementById('inp-vibe').value);
+  const notes = document.getElementById('inp-notes').value.trim();
+  if (!game) { shake('inp-game'); return; }
+  if (!dur || dur < 1) { shake('inp-duration'); return; }
+  if (!date) { shake('inp-date'); return; }
+  sessions.unshift({ id: Date.now(), game, dur, result, date, vibe, notes });
+  saveSessions(sessions);
+  document.getElementById('inp-game').value = '';
+  document.getElementById('inp-duration').value = '';
+  document.getElementById('inp-notes').value = '';
+  document.getElementById('inp-vibe').value = 3;
+  vibeLabel.textContent = '😌 Okay';
+  document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+  updateGameFilter(); renderSessions(); updateStats(); showToast('Session logged 🔥');
+}
+
+function deleteSession(id) {
+  sessions = sessions.filter(s => s.id !== id);
+  saveSessions(sessions); updateGameFilter(); renderSessions(); updateStats(); showToast('Session deleted');
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+  const gameFilter = document.getElementById('filter-game').value;
+  const resultFilter = document.getElementById('filter-result').value;
+  const sortBy = document.getElementById('sort-by').value;
+  let filtered = [...sessions];
+  if (gameFilter !== 'all') filtered = filtered.filter(s => s.game === gameFilter);
+  if (resultFilter !== 'all') filtered = filtered.filter(s => s.result === resultFilter);
+  if (sortBy === 'newest') filtered.sort((a,b) => b.id - a.id);
+  else if (sortBy === 'oldest') filtered.sort((a,b) => a.id - b.id);
+  else if (sortBy === 'longest') filtered.sort((a,b) => b.dur - a.dur);
+  else if (sortBy === 'vibe') filtered.sort((a,b) => b.vibe - a.vibe);
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="big">🎮</div><p>${sessions.length === 0 ? 'No sessions yet. Log your first game!' : 'No sessions match your filters.'}</p></div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(s => {
+    const hrs = Math.floor(s.dur/60), mins = s.dur%60;
+    const durStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+    const dateStr = new Date(s.date+'T00:00:00').toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'});
+    const vibe = vibeMap[s.vibe];
+    const resultLabel = s.result === 'none' ? '—' : s.result === 'win' ? 'Win' : s.result === 'loss' ? 'Loss' : 'Draw';
+    return `<div class="session-item">
+      <div class="session-emoji">${getGameEmoji(s.game)}</div>
+      <div class="session-info">
+        <div class="session-game">${escHtml(s.game)}</div>
+        <div class="session-meta">${dateStr} · ${durStr}</div>
+        ${s.notes ? `<div class="session-notes">${escHtml(s.notes)}</div>` : ''}
+      </div>
+      <div class="session-right">
+        <span class="result-badge ${s.result}">${resultLabel}</span>
+        <div class="session-vibe" title="${vibe.label}">${vibe.emoji}</div>
+      </div>
+      <button class="del-btn" onclick="deleteSession(${s.id})" title="Delete">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-sessions').textContent = sessions.length;
+  const totalMins = sessions.reduce((a,s) => a+s.dur, 0);
+  document.getElementById('stat-hours').textContent = (totalMins/60).toFixed(1);
+  const ranked = sessions.filter(s => s.result==='win'||s.result==='loss');
+  document.getElementById('stat-winrate').textContent = ranked.length ? Math.round(ranked.filter(s=>s.result==='win').length/ranked.length*100)+'%' : '—';
+  document.getElementById('stat-vibe').textContent = sessions.length ? vibeMap[Math.round(sessions.reduce((a,s)=>a+s.vibe,0)/sessions.length)].emoji : '—';
+  document.getElementById('stat-games').textContent = new Set(sessions.map(s=>s.game.toLowerCase())).size;
+  if (sessions.length) {
+    const gc = {}; sessions.forEach(s => { gc[s.game]=(gc[s.game]||0)+1; });
+    const best = Object.entries(gc).sort((a,b)=>b[1]-a[1])[0][0];
+    document.getElementById('stat-best').textContent = best.length > 8 ? best.slice(0,7)+'…' : best;
+  } else { document.getElementById('stat-best').textContent = '—'; }
+}
+
+function updateGameFilter() {
+  const select = document.getElementById('filter-game');
+  const current = select.value;
+  const games = [...new Set(sessions.map(s=>s.game))].sort();
+  select.innerHTML = `<option value="all">All Games</option>` + games.map(g=>`<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
+  if (games.includes(current)) select.value = current;
+}
+
+function escHtml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function shake(id) { const el=document.getElementById(id); el.style.borderColor='#ef4444'; el.focus(); setTimeout(()=>el.style.borderColor='',1000); }
+
+let toastTimeout;
+function showToast(msg) {
+  let toast = document.querySelector('.toast');
+  if (!toast) { toast = document.createElement('div'); toast.className='toast'; document.body.appendChild(toast); }
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimeout); toastTimeout = setTimeout(()=>toast.classList.remove('show'), 2200);
+}
+
+updateGameFilter(); renderSessions(); updateStats();
+  </script>
+</body>
+</html>
